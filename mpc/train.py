@@ -1,227 +1,271 @@
 import csv
-"""Treinamento supervisionado comum aos quatro modelos; logs por epoca."""
-import copy
-import csv
 import json
-import math
-import time
-from pathlib import Path
-
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+import numpy as np
 import torch
+import yaml
 
-from .models import Model
-from .problems import dataset
+from .models import MLP, ClassicalMAPC
+from .quantum import QuantumMAPC
+from .problems import set_seed, sample_domain
 
 
-def device_from(name):
-    if name == "auto":
-        name = "cuda" if torch.cuda.is_available() else "cpu"
-    if name == "cuda" and not torch.cuda.is_available():
-        raise RuntimeError("CUDA indisponivel; use device: cpu ou auto")
-    if name not in ("cuda", "cpu"):
-        raise ValueError("Este projeto suporta CPU e CUDA")
-    return torch.device(name)
+def grad(u, x):
+    return torch.autograd.grad(
+        u, x, torch.ones_like(u),
+        create_graph=True
+    )[0]
 
 
 def grad_norm(params):
-    return math.sqrt(sum(float(p.grad.detach().square().sum())
-                         for p in params if p.grad is not None))
+    return float(np.sqrt(sum(
+        p.grad.detach().square().sum().item()
+        for p in params if p.grad is not None
+    )))
 
 
-def csv_file(path, names, rows):
-    with open(path, "w", newline="") as file:
-        writer = csv.writer(file)
-        writer.writerow(names)
-        writer.writerows(rows)
+def train_one(cfg, seed, folder, device):
 
+    set_seed(seed)
+    d = sample_domain(cfg, device)
 
-def plot_solution(path, phys, target, estimate, size, problem, model):
-    extent = [float(phys[:, 0].min()), float(phys[:, 0].max()),
-              float(phys[:, 1].min()), float(phys[:, 1].max())]
-    maps = [target.reshape(size, size), estimate.reshape(size, size),
-            (estimate-target).abs().reshape(size, size)]
-    fig, axes = plt.subplots(1, 3, figsize=(11, 3), constrained_layout=True)
-    for ax, arr, name in zip(axes, maps, ["Exata", "Predita", "Erro absoluto"]):
-        im = ax.imshow(arr.T, origin="lower", extent=extent, aspect="auto")
-        ax.set_title(name)
-        ax.set_xlabel("x" if problem == "burgers" else "S")
-        ax.set_ylabel("t" if problem == "burgers" else "tau")
-        fig.colorbar(im, ax=ax)
-    fig.suptitle(f"{problem} | {model}")
-    fig.savefig(path, dpi=150)
-    plt.close(fig)
+    m, tr = cfg['model'], cfg['training']
 
+    # Model
+    if m['name'] == 'mlp':
 
-def plot_history(path, rows):
-    epochs = [r[0] for r in rows]
-    fig, ax = plt.subplots(figsize=(6, 3.5))
-    ax.semilogy(epochs, [max(r[1], 1e-12) for r in rows], label="Treino")
-    ax.semilogy(epochs, [max(r[2], 1e-12) for r in rows], label="Validacao")
-    ax.set(xlabel="Epoca", ylabel="MSE", title="Evolucao do erro")
-    ax.legend()
-    ax.grid(alpha=.2)
-    fig.tight_layout()
-    fig.savefig(path, dpi=150)
-    plt.close(fig)
+        model = MLP(
+            m['depth'],
+            m['width']
+        ).to(device)
 
+    elif m['name'] == 'mapc_classical':
 
-def plot_expectations(path, rows, terms, tag):
-    fig, ax = plt.subplots(figsize=(7, 3.5))
-    for i in range(terms):
-        ax.plot([r[0] for r in rows], [r[1+i] for r in rows], label=f"{tag}{i+1}")
-    ax.set(xlabel="Epoca", ylabel="Valor esperado / coeficiente", title="Ramos auxiliares")
-    ax.grid(alpha=.2)
-    ax.legend(ncol=min(terms, 4))
-    fig.tight_layout()
-    fig.savefig(path, dpi=150)
-    plt.close(fig)
+        model = ClassicalMAPC(
+            m['depth'],
+            m['width'],
+            m['degree'],
+            m['init_std'],
+            aux_depth=m.get('aux_depth', 1),
+            aux_width=m.get('aux_width', 4)
+        ).to(device)
 
+    elif m['name'] == 'qpinn_mapc':
+        model = QuantumMAPC(m).to(device)
+    else:
+        raise ValueError(f"Modelo inválido: {m['name']}")
 
-def train_one(cfg, problem, variant, seed, folder):
-    """Dados identicos para todos os modelos com mesma seed."""
-    torch.manual_seed(seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
-    device = device_from(cfg["training"]["device"])
-    train, val, test, physical, grid = dataset(
-        problem, cfg["problems"][problem], cfg["data"], seed, device)
-    x, target = train
-    vx, vy = val
-    tx, truth = test
-    net = Model(variant).to(device)
-    settings = cfg["training"]
-    epochs = int(settings["epochs"])
-    batch = int(settings.get("batch_size", len(x)))
-    optimizer = torch.optim.Adam([p for p in net.parameters() if p.requires_grad],
-                                 lr=float(settings["lr"]))
-    schedule_name = settings.get("scheduler", "none")
-    if schedule_name not in ("none", "cosine"):
-        raise ValueError("scheduler deve ser 'none' ou 'cosine'")
-    scheduler = (torch.optim.lr_scheduler.CosineAnnealingLR(
-        optimizer, epochs, eta_min=float(settings.get("min_lr", 1e-5)))
-        if schedule_name == "cosine" else None)
+    is_mapc = isinstance(model, ClassicalMAPC)
+    is_quantum = isinstance(model, QuantumMAPC)
 
-    folder = Path(folder)
-    folder.mkdir(parents=True, exist_ok=True)
-    history_path = folder / "history.csv"
-    history_file = history_path.open("w", newline="", buffering=1)
-    history_writer = csv.writer(history_file)
-    history_writer.writerow([
-        "epoch", "train_mse", "val_mse",
-        "grad_all", "grad_aux", "grad_classical", "grad_quantum", "lr"
-    ])
-    auxiliary = []
-    best_loss, best_epoch, best_weights = float("inf"), None, None
-    is_mpc = variant["kind"].startswith("mpc_")
+    set_seed(seed)
+
+    # Optimizer
+    optimizer = torch.optim.Adam(
+        model.parameters(),
+        lr=tr['lr_init']
+    )
+
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+        optimizer,
+        T_max=tr['epochs'],
+        eta_min=tr['lr_min']
+    )
+
+    n_params = sum(
+        p.numel() for p in model.parameters()
+        if p.requires_grad
+    )
+
+    nu = cfg['problem']['nu']
+    history = []
+
+    print(
+        f"{m['name']} | seed={seed} | "
+        f"params={n_params} | {device}",
+        flush=True
+    )
+
+    # Training
+    for ep in range(1, tr['epochs'] + 1):
+
+        optimizer.zero_grad()
+
+        d['x_f'].grad = d['t_f'].grad = None
+
+        # PDE
+        predict = model
+
+        if is_quantum:
+            Q, o, raw, z = model.polynomial()
+            loss_inf = z.square().mean()
+            predict = lambda x, t: model(x, t, Q)
+
+        u = predict(d['x_f'], d['t_f'])
+
+        u_t = grad(u, d['t_f'])
+        u_x = grad(u, d['x_f'])
+        u_xx = grad(u_x, d['x_f'])
+
+        loss_pde = (
+            u_t + u * u_x - nu * u_xx
+        ).square().mean()
+
+        # Initial condition
+        loss_ic = (
+            predict(d['x_ic'], d['t_ic']) - d['u_ic']
+        ).square().mean()
+
+        # Boundary conditions
+        loss_bc = 0.5 * (
+            predict(d['x_bc0'], d['t_bc']).square().mean()
+            + predict(d['x_bc1'], d['t_bc']).square().mean()
+        )
+
+        # Total loss
+        loss = loss_pde + loss_ic + loss_bc
+
+        if is_quantum:
+            loss = loss + m['lambda_inf'] * loss_inf
+
+        loss.backward()
+
+        # Common diagnostics
+        row = dict(
+            epoch=ep,
+            loss_tot=loss.item(),
+            loss_pde=loss_pde.item(),
+            loss_ic=loss_ic.item(),
+            loss_bc=loss_bc.item(),
+            g_c=grad_norm(
+                model.classical.parameters()
+                if (is_mapc or is_quantum) else model.parameters()
+            ),
+            lr=optimizer.param_groups[0]['lr']
+        )
+
+        # MAPC diagnostics
+        if is_mapc:
+
+            row['g_aux'] = grad_norm(
+                [model.z_latent]
+                + list(model.surrogate_net.parameters())
+            )
+
+            with torch.no_grad():
+
+                Q, o = model.polynomial()
+
+                row['Q'] = Q.item()
+
+                row.update({
+                    f'o{k+1}': v.item()
+                    for k, v in enumerate(o)
+                })
+
+        if is_quantum:
+
+            row.update(
+                loss_phys=(loss_pde + loss_ic + loss_bc).item(),
+                loss_inf=loss_inf.item(),
+                pred=z.abs().mean().item(),
+                coherence_proxy=float(np.sqrt(
+                    np.clip(1-z.abs().mean().item()**2, 0, 1)
+                )),
+                g_q=grad_norm([model.theta]),
+                g_scale=grad_norm([model.obs_scale]),
+                Q=Q.item()
+            )
+
+            for k in range(len(o)):
+                row[f'o{k+1}'] = o[k].item()
+                row[f'exp{k+1}'] = raw[k].item()
+                row[f'scale{k+1}'] = model.obs_scale[k].item()
+
+            for k, value in enumerate(z):
+                row[f'z{k+1}'] = value.item()
+
+        history.append(row)
+
+        optimizer.step()
+        scheduler.step()
+
+        if ep == 1 or ep % tr['log_every'] == 0 or ep == tr['epochs']:
+
+            print(
+                f"{ep}/{tr['epochs']} | "
+                f"loss={loss.item():.6e} | "
+                f"PDE={loss_pde.item():.6e}",
+                flush=True
+            )
+
+    # Evaluation
     with torch.no_grad():
-        initial = net.coefficients().cpu().tolist() if is_mpc else None
 
-    if device.type == "cuda":
-        torch.cuda.synchronize()
-    start = time.perf_counter()
-    for epoch in range(1, epochs + 1):
-        net.train()
-        indices = torch.randperm(len(x), device=device)
-        loss_sum = grad_sum = aux_grad_sum = classical_grad_sum = quantum_grad_sum = 0.0
-        steps = 0
-        for ix in indices.split(batch):
-            optimizer.zero_grad(set_to_none=True)
-            loss = (net(x[ix]) - target[ix]).square().mean()  # SEM residuo PDE
-            loss.backward()
-            grad_sum += grad_norm(net.parameters())
-            if hasattr(net, "main"):
-                classical_grad_sum += grad_norm(net.main.parameters())
-            if is_mpc:
-                aux_grad_sum += grad_norm(net.aux.parameters())
-                if variant["kind"] == "mpc_hybrid":
-                    quantum_grad_sum += grad_norm(net.aux.parameters())
-            if settings.get("clip") is not None:
-                torch.nn.utils.clip_grad_norm_(net.parameters(), float(settings["clip"]))
-            optimizer.step()
-            loss_sum += loss.item() * len(ix)
-            steps += 1
-        if scheduler is not None:
-            scheduler.step()
-        net.eval()
-        with torch.no_grad():
-            val_mse = (net(vx) - vy).square().mean().item()
-            # Uma unica avaliacao independente de x, t por epoca.
-            if is_mpc:
-                z = net.coefficients().detach().cpu()
-                powered = z.pow(net.exponents.cpu()) if net.powers else z
-                effective = powered / net.terms if net.aggregation == "mean" else powered
-                auxiliary.append([epoch] + z.tolist() + powered.tolist() + effective.tolist())
-        history_writer.writerow([
-            epoch, loss_sum / len(x), val_mse,
-            grad_sum / steps, aux_grad_sum / steps,
-            classical_grad_sum / steps, quantum_grad_sum / steps,
-            optimizer.param_groups[0]["lr"]
-        ])
-        if val_mse < best_loss:
-            best_loss, best_epoch = val_mse, epoch
-            best_weights = copy.deepcopy(net.state_dict())
-        if epoch == 1 or epoch % max(1, epochs // 5) == 0:
-            print(f"  {epoch:5d}/{epochs} | validacao MSE = {val_mse:.3e}", flush=True)
-    if device.type == "cuda":
-        torch.cuda.synchronize()
-    seconds = time.perf_counter() - start
+        pred = model(d['x_test'], d['t_test'])
 
-    with torch.no_grad():
-        final = net.coefficients().cpu().tolist() if is_mpc else None
-    history_file.close()
-    torch.save(net.state_dict(), folder / "final.pt")
-    net.load_state_dict(best_weights)  # modelo selecionado pelo conjunto de validacao
-    net.eval()
-    with torch.no_grad():
-        prediction = torch.cat([net(part).cpu() for part in tx.split(batch)])
-        best_coeff = net.coefficients().cpu().tolist() if is_mpc else None
-    actual = truth.cpu()
-    error = prediction - actual
-    result = {
-        "problem": problem, "model": variant["name"], "seed": seed,
-        "device": str(device),
-        "parameters": sum(p.numel() for p in net.parameters() if p.requires_grad),
-        "time_s": round(seconds, 3),
-        "best_epoch": best_epoch,
-        "best_val_mse": best_loss,
-        "rmse": float(error.square().mean().sqrt()),
-        "mae": float(error.abs().mean()),
-        "relative_l2": float(torch.linalg.vector_norm(error) /
-                             torch.linalg.vector_norm(actual).clamp_min(1e-12)),
-        "max_abs_error": float(error.abs().max()),
-    }
-    if problem == "black_scholes":
-        result["rmse_price"] = result["rmse"] * cfg["problems"][problem]["strike"]
+        diff = pred - d['u_test']
 
-    with (folder / "metrics.json").open("w") as f:
-        json.dump({**result, "model_config": variant,
-                   "initial_coefficients": initial,
-                   "best_coefficients": best_coeff,
-                   "final_coefficients": final}, f, indent=2)
-    with history_path.open(newline="") as f:
-        history = [
-            [float(v) for v in row]
-            for row in list(csv.reader(f))[1:]
-        ]
-    plot_history(folder / "loss.png", history)
-    if is_mpc:
-        tag = "exp_" if variant["kind"] == "mpc_hybrid" else "z_"
-        cols = [f"{tag}{i}" for i in range(1, net.terms + 1)]
-        csv_file(folder / ("expectations.csv" if tag == "exp_" else "coefficients.csv"),
-                 ["epoch"] + cols + [f"power_{i}" for i in range(1, net.terms + 1)]
-                 + [f"effective_{i}" for i in range(1, net.terms + 1)], auxiliary)
-        plot_expectations(folder / "auxiliary_evolution.png", auxiliary, net.terms, tag)
+        rmse = diff.square().mean().sqrt().item()
 
-    plot_solution(folder / "solution.png", physical, actual.flatten(),
-                  prediction.flatten(), grid, problem, variant["name"])
-    with (folder / "predictions.csv").open("w", newline="") as f:
-        writer = csv.writer(f)
-        writer.writerow(["coordinate_1", "coordinate_2", "exact", "prediction", "error"])
-        writer.writerows(zip(physical[:, 0].tolist(), physical[:, 1].tolist(),
-                             actual.flatten().tolist(), prediction.flatten().tolist(),
-                             error.flatten().tolist()))
-    torch.save(net.state_dict(), folder / "best.pt")
-    return result
+        norm = torch.linalg.vector_norm(d['u_test']).item()
+
+        rel_l2 = (
+            torch.linalg.vector_norm(diff).item() / norm
+            if norm else None
+        )
+
+    metrics = dict(
+        seed=seed,
+        params=n_params,
+        rmse=rmse,
+        relative_l2=rel_l2,
+        final_loss_tot=history[-1]['loss_tot'],
+        final_loss_pde=history[-1]['loss_pde']
+    )
+
+    # Save results
+    folder.mkdir(parents=True, exist_ok=False)
+
+    with (folder / 'history.csv').open('w', newline='') as f:
+
+        w = csv.DictWriter(
+            f,
+            fieldnames=history[0].keys()
+        )
+
+        w.writeheader()
+        w.writerows(history)
+
+    g = cfg['data']['eval_grid']
+
+    np.savez_compressed(
+        folder / 'prediction.npz',
+        x=d['X'].cpu().numpy(),
+        t=d['T'].cpu().numpy(),
+        u_exact=d['u_test'].reshape(g, g).cpu().numpy(),
+        u_pred=pred.reshape(g, g).cpu().numpy()
+    )
+
+    torch.save(
+        model.state_dict(),
+        folder / 'checkpoint.pt'
+    )
+
+    with (folder / 'config.yaml').open('w') as f:
+
+        yaml.safe_dump(
+            {**cfg, 'seeds': [seed]},
+            f,
+            sort_keys=False
+        )
+
+    with (folder / 'metrics.json').open('w') as f:
+
+        json.dump(metrics, f, indent=2)
+
+    print(
+        f'RMSE={rmse:.6e} | Relative L2={rel_l2}',
+        flush=True
+    )
+
+    return metrics

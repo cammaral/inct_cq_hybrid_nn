@@ -1,0 +1,57 @@
+problem:
+  regime: R1
+  title: Quasi-shock
+  nu: 0.05
+  a: 0.99
+  b: 1.0
+  bounds:
+  - - 0.0
+    - 1.0
+  - - 0.0
+    - 1.0
+  slice_t: 0.1
+data:
+  N_f: 1000
+  N_ic: 100
+  N_bc: 100
+  eval_grid: 250
+  n_f: 2000
+  n_ic: 200
+  n_bc: 200
+model:
+  name: qpinn_mapc
+  depth: 4
+  width: 32
+  degree: 3
+  n_qubits: 8
+  n_layers: 6
+  init_std: 0.2
+  observables:
+  - XXIIIIII
+  - IXXIIIII
+  - IIXXIIII
+  - XIIXIIII
+  trainable_obs_scale: false
+  lambda_inf: 0.0
+training:
+  device: auto
+  epochs: 15000
+  lr_init: 0.005
+  lr_min: 1.0e-05
+  log_every: 1000
+  lambda_pde: 1.0
+  lambda_ic: 5.0
+  lambda_bc: 5.0
+seeds:
+- 1924
+- 1925
+- 1926
+- 1973
+- 2025
+- 2024
+- 2012
+- 1958
+- 1962
+- 1997
+output: results/benchmark_regimes/R1/qpinn
+expected_params: 3393

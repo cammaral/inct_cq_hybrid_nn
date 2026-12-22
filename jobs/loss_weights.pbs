@@ -1,0 +1,33 @@
+#!/bin/bash
+#PBS -N loss_weights
+#PBS -q workq
+#PBS -l select=1:ncpus=2:mem=8gb
+#PBS -l walltime=48:00:00
+#PBS -j oe
+
+set -eo pipefail
+
+cd "$PBS_O_WORKDIR"
+
+mkdir -p jobs/logs
+
+exec > "jobs/logs/loss_weights_${PBS_JOBID}.log" 2>&1
+
+source "$HOME/miniforge3/etc/profile.d/conda.sh"
+
+conda activate mpc
+
+export OMP_NUM_THREADS=2
+export MKL_NUM_THREADS=2
+export OPENBLAS_NUM_THREADS=2
+export PYTHONUNBUFFERED=1
+
+echo "======================================"
+echo "LOSS WEIGHT ABLATION"
+echo "Host: $(hostname)"
+echo "Start: $(date)"
+echo "======================================"
+
+python -u regime_study/run_loss_weights.py
+
+echo "Finished: $(date)"

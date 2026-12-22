@@ -1,0 +1,36 @@
+#!/bin/bash
+#PBS -N qpinn_d4_scale
+#PBS -q workq
+#PBS -l select=1:ncpus=2:mem=8gb
+#PBS -l walltime=48:00:00
+#PBS -j oe
+
+set -eo pipefail
+
+cd "$PBS_O_WORKDIR"
+
+SLOT=${SLOT:?Missing worker slot}
+
+mkdir -p jobs/logs
+
+exec > "jobs/logs/qpinn_d4_scale_w1_slot${SLOT}_${PBS_JOBID}.log" 2>&1
+
+source "$HOME/miniforge3/etc/profile.d/conda.sh"
+
+conda activate mpc
+
+echo "======================================"
+echo "QPINN-MAPC: QUBITS X LAYERS"
+echo "Degree: 4"
+echo "Scale: True"
+echo "Information regularization: False"
+echo "Loss weights: 1-1-1"
+echo "Worker: $SLOT"
+echo "Host: $(hostname)"
+echo "Start: $(date)"
+echo "======================================"
+
+bash jobs/worker_qubits_layers_d4_scale_w1.sh "$SLOT"
+
+echo "Finished: $(date)"
+

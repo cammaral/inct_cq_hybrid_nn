@@ -1,0 +1,186 @@
+#!/bin/bash
+#PBS -N mapc_cl_d4
+#PBS -q workq
+#PBS -l select=1:ncpus=2:mem=8gb
+#PBS -l walltime=48:00:00
+#PBS -j oe
+
+set -eo pipefail
+
+cd "$PBS_O_WORKDIR"
+
+mkdir -p jobs/logs
+
+exec > "jobs/logs/mapc_cl_d4_w1_${PBS_JOBID}.log" 2>&1
+
+source "$HOME/miniforge3/etc/profile.d/conda.sh"
+
+conda activate mpc
+
+PYTHON_BIN="$HOME/miniforge3/envs/mpc/bin/python"
+
+export OMP_NUM_THREADS=2
+export MKL_NUM_THREADS=2
+export OPENBLAS_NUM_THREADS=2
+export PYTHONUNBUFFERED=1
+
+seeds_text=$("$PYTHON_BIN" -c '
+import yaml
+print(*yaml.safe_load(
+    open("config_mapc_classical.yaml")
+)["seeds"])
+')
+
+read -ra seeds <<< "$seeds_text"
+
+echo "======================================"
+echo "CLASSICAL-MAPC GRID"
+echo "Degree: 4"
+echo "Loss weights: 1-1-1"
+echo "Host: $(hostname)"
+echo "Date: $(date)"
+echo "======================================"
+
+for l in 1 2 3; do
+
+    for w in 2 4 8; do
+
+        tag="l${l}_w${w}"
+
+        config="configs/mapc_classical_d4_w1/${tag}.yaml"
+
+        root="results/benchmark_mapc_classical_d4_w1/${tag}/mapc_classical/degree_4"
+
+        expected_params=$((3297 + 20 + 21*w + (l-1)*(w*w+w)))
+
+        for seed in "${seeds[@]}"; do
+
+            run_dir="$root/seed_$seed"
+
+            # Skip completed runs
+
+            if [[ -s "$run_dir/metrics.json" &&
+                  -s "$run_dir/history.csv" &&
+                  -s "$run_dir/prediction.npz" &&
+                  -s "$run_dir/checkpoint.pt" &&
+                  -s "$run_dir/config.yaml" ]]; then
+
+                if "$PYTHON_BIN" - \
+                    "$run_dir" \
+                    "$expected_params" \
+                    "$config" <<'PY'
+import sys
+import json
+import math
+import yaml
+from pathlib import Path
+
+root = Path(sys.argv[1])
+expected = int(sys.argv[2])
+
+try:
+
+    m = json.loads(
+        (root/'metrics.json').read_text()
+    )
+
+    saved = yaml.safe_load(
+        (root/'config.yaml').read_text()
+    )
+
+    target = yaml.safe_load(
+        Path(sys.argv[3]).read_text()
+    )
+
+    assert m['params'] == expected
+    assert math.isfinite(m['rmse'])
+
+    for key in (
+        'model',
+        'problem',
+        'training',
+        'data'
+    ):
+
+        assert saved[key] == target[key]
+
+except Exception:
+
+    sys.exit(1)
+
+sys.exit(0)
+PY
+                then
+
+                    echo "SKIP $tag seed=$seed"
+                    continue
+
+                fi
+
+            fi
+
+            # Preserve incomplete runs
+
+            if [[ -d "$run_dir" ]]; then
+
+                mkdir -p "$root/_incomplete"
+
+                mv "$run_dir" \
+                    "$(mktemp -d "$root/_incomplete/seed_${seed}.XXXXXX")/run"
+
+            fi
+
+            echo "======================================"
+            echo "START $tag seed=$seed"
+            echo "Expected params: $expected_params"
+            echo "Date: $(date)"
+            echo "======================================"
+
+            "$PYTHON_BIN" run.py \
+                --config "$config" \
+                --degree 4 \
+                --seed "$seed" \
+                --device cpu \
+                --no-summary
+
+            # Check actual parameter count
+
+            "$PYTHON_BIN" - \
+                "$run_dir/metrics.json" \
+                "$expected_params" <<'PY'
+import sys
+import json
+import math
+
+m = json.load(open(sys.argv[1]))
+
+expected = int(sys.argv[2])
+
+assert m['params'] == expected, (
+    f'Expected {expected}, '
+    f'found {m["params"]}'
+)
+
+assert math.isfinite(m['rmse'])
+
+print(
+    f'Validated: params={m["params"]}, '
+    f'RMSE={m["rmse"]:.6e}'
+)
+PY
+
+            echo "DONE $tag seed=$seed $(date)"
+
+        done
+
+        "$PYTHON_BIN" run.py \
+            --config "$config" \
+            --degree 4 \
+            --device cpu \
+            --summary-only
+
+    done
+
+done
+
+echo "FINISHED: $(date)"

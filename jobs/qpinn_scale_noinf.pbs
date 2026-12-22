@@ -1,0 +1,72 @@
+#!/bin/bash
+#PBS -N qpinn_scale_noinf
+#PBS -q workq
+#PBS -l select=3:ncpus=2:mem=8gb
+#PBS -l place=scatter
+#PBS -l walltime=48:00:00
+#PBS -j oe
+
+set -euo pipefail
+
+cd "$PBS_O_WORKDIR"
+
+mkdir -p jobs/logs
+
+exec > "jobs/logs/qpinn_scale_noinf_${PBS_JOBID}.log" 2>&1
+
+PYTHON_BIN="${PYTHON_BIN:-$HOME/miniforge3/envs/mpc/bin/python}"
+
+output="${OUTPUT:-$("$PYTHON_BIN" -c 'import yaml; print(yaml.safe_load(open("config_qpinn_scale_noinf.yaml"))["output"])')}"
+
+seed_list=$("$PYTHON_BIN" -c 'import yaml; print(*yaml.safe_load(open("config_qpinn_scale_noinf.yaml"))["seeds"])')
+
+read -r -a seeds <<< "$seed_list"
+
+mapfile -t nodes < <(
+    awk '!seen[$0]++ {print NR-1}' "$PBS_NODEFILE"
+)
+
+if [[ ${#nodes[@]} -ne 3 ]]; then
+    echo "Esperados 3 nós distintos."
+    exit 1
+fi
+
+cat "$PBS_NODEFILE"
+
+for degree in ${DEGREES:-2 3 4}; do
+
+    pids=()
+
+    for slot in 0 1 2; do
+
+        pbsdsh -n "${nodes[$slot]}" -- \
+            /bin/bash "$PBS_O_WORKDIR/jobs/worker_qpinn_scale_noinf.sh" \
+            "$PBS_O_WORKDIR" \
+            "$PYTHON_BIN" \
+            "$slot" \
+            "$output" \
+            "${EPOCHS:-}" \
+            "$degree" \
+            "${seeds[@]}" \
+            > "jobs/logs/qpinn_scale_noinf_${PBS_JOBID}_d${degree}_worker${slot}.log" 2>&1 &
+
+        pids+=("$!")
+
+    done
+
+    status=0
+
+    for pid in "${pids[@]}"; do
+        wait "$pid" || status=1
+    done
+
+    "$PYTHON_BIN" run.py \
+        --config config_qpinn_scale_noinf.yaml \
+        --device cpu \
+        --output "$output" \
+        --degree "$degree" \
+        --summary-only
+
+    [[ "$status" -eq 0 ]] || exit "$status"
+
+done

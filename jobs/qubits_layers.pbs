@@ -1,0 +1,90 @@
+#!/bin/bash
+#PBS -N qpinn_grid
+#PBS -q workq
+#PBS -l select=3:ncpus=2:mem=8gb
+#PBS -l place=scatter
+#PBS -l walltime=48:00:00
+#PBS -j oe
+
+set -euo pipefail
+
+cd "$PBS_O_WORKDIR"
+
+mkdir -p jobs/logs
+
+exec > "jobs/logs/qpinn_grid_${PBS_JOBID}.log" 2>&1
+
+PYTHON_BIN=${PYTHON_BIN:-$HOME/miniforge3/envs/mpc/bin/python}
+
+export PYTHON_BIN
+
+ALL_CASES=q4_l1:q4_l6:q8_l1:q8_l6:q8_l12:q12_l1:q12_l6:q12_l12
+
+IFS=: read -ra cases <<< "${CASES:-$ALL_CASES}"
+
+# Validate configurations
+for tag in "${cases[@]}"; do
+
+    if [[ ":$ALL_CASES:" != *":$tag:"* ||
+          ! -f "configs/qubits_layers/$tag.yaml" ]]; then
+
+        echo "Invalid case: $tag"
+        exit 1
+
+    fi
+
+done
+
+# Identify distinct nodes
+mapfile -t nodes < <(
+    awk '!seen[$0]++ {print NR-1}' "$PBS_NODEFILE"
+)
+
+if [[ ${#nodes[@]} -ne 3 ]]; then
+
+    echo "Expected 3 distinct nodes"
+    exit 1
+
+fi
+
+echo "Allocated nodes:"
+cat "$PBS_NODEFILE"
+
+# Launch parallel workers
+pids=()
+
+for slot in 0 1 2; do
+
+    pbsdsh -n "${nodes[$slot]}" -- /bin/bash \
+        "$PBS_O_WORKDIR/jobs/worker_qubits_layers.sh" \
+        "$PBS_O_WORKDIR" \
+        "$PYTHON_BIN" \
+        "$slot" \
+        "${cases[@]}" \
+        > "jobs/logs/qpinn_grid_${PBS_JOBID}_worker${slot}.log" 2>&1 &
+
+    pids+=("$!")
+
+done
+
+# Wait for all workers
+failed=0
+
+for pid in "${pids[@]}"; do
+
+    wait "$pid" || failed=1
+
+done
+
+# Generate summaries
+for tag in "${cases[@]}"; do
+
+    "$PYTHON_BIN" run.py \
+        --config "configs/qubits_layers/$tag.yaml" \
+        --degree 3 \
+        --device cpu \
+        --summary-only || failed=1
+
+done
+
+exit "$failed"

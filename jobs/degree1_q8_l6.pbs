@@ -1,0 +1,43 @@
+#!/bin/bash
+
+#PBS -N mapc_d1
+#PBS -q workq
+#PBS -l select=2:ncpus=2:mem=8gb
+#PBS -l place=scatter
+#PBS -l walltime=48:00:00
+#PBS -j oe
+
+set -euo pipefail
+
+cd "$PBS_O_WORKDIR"
+
+echo "Job: $PBS_JOBID"
+echo "Allocated nodes:"
+cat "$PBS_NODEFILE"
+
+mapfile -t NODES < <(
+    awk '!seen[$0]++ {print NR-1}' "$PBS_NODEFILE"
+)
+
+if [ "${#NODES[@]}" -ne 2 ]; then
+    echo "ERROR: expected two different nodes."
+    exit 1
+fi
+
+pbsdsh -n "${NODES[0]}" -- /bin/bash \
+    "$PBS_O_WORKDIR/jobs/worker_degree1_q8_l6.sh" 0 &
+
+PID0=$!
+
+pbsdsh -n "${NODES[1]}" -- /bin/bash \
+    "$PBS_O_WORKDIR/jobs/worker_degree1_q8_l6.sh" 1 &
+
+PID1=$!
+
+STATUS=0
+
+wait "$PID0" || STATUS=1
+wait "$PID1" || STATUS=1
+
+exit "$STATUS"
+

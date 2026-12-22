@@ -1,0 +1,33 @@
+problem:
+  nu: 0.05
+  a: 0.9
+  b: 1.0
+data:
+  N_f: 1000
+  N_ic: 100
+  N_bc: 100
+  eval_grid: 250
+model:
+  name: qpinn_mapc
+  depth: 4
+  width: 32
+  degree: 2
+  n_qubits: 8
+  n_layers: 6
+  init_std: 0.2
+  observables:
+  - XXIIIIII
+  - IXXIIIII
+  - IIXXIIII
+  - XIIXIIII
+  trainable_obs_scale: false
+  lambda_inf: 0.0
+training:
+  device: cpu
+  epochs: 15000
+  lr_init: 0.005
+  lr_min: 1.0e-05
+  log_every: 3000
+seeds:
+- 1924
+output: /home/camaral/inct_cq_hybrid_nn/results/benchmark_degree_q8_l6

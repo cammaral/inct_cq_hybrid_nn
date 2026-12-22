@@ -1,0 +1,46 @@
+problem:
+  regime: R4
+  title: Long-time
+  nu: 0.05
+  a: 0.9
+  b: 1.0
+  bounds:
+  - - 0.0
+    - 1.0
+  - - 0.0
+    - 5.0
+  slice_t: 0.8
+data:
+  N_f: 1000
+  N_ic: 100
+  N_bc: 100
+  eval_grid: 250
+  n_f: 2000
+  n_ic: 200
+  n_bc: 200
+model:
+  name: mlp
+  depth: 4
+  width: 32
+training:
+  device: auto
+  epochs: 15000
+  lr_init: 0.005
+  lr_min: 1.0e-05
+  log_every: 1000
+  lambda_pde: 1.0
+  lambda_ic: 5.0
+  lambda_bc: 5.0
+seeds:
+- 1924
+- 1925
+- 1926
+- 1973
+- 2025
+- 2024
+- 2012
+- 1958
+- 1962
+- 1997
+output: results/benchmark_regimes/R4/mlp
+expected_params: 3297

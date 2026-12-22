@@ -1,0 +1,76 @@
+#!/bin/bash
+
+#PBS -N mapc_hw
+#PBS -q workq
+#PBS -l select=1:ncpus=2:mem=8gb
+#PBS -l walltime=48:00:00
+#PBS -j oe
+
+set -euo pipefail
+
+cd /home/camaral/inct_cq_hybrid_nn
+
+MPY="$HOME/miniforge3/envs/mpc/bin/python"
+IPY="$PWD/.venv-ibm/bin/python"
+
+export OMP_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1
+export PYTHONUNBUFFERED=1
+
+case "$MODE" in
+
+    inference)
+
+        "$IPY" -u hardware_study_v2/inference.py \
+            smoke --arch "$ARCH"
+
+        "$IPY" -u hardware_study_v2/inference.py \
+            run --arch "$ARCH"
+
+        ;;
+
+    periodic_smoke)
+
+        "$MPY" -u hardware_study_v2/periodic.py \
+            smoke --arch "$ARCH"
+
+        ;;
+
+    periodic)
+
+        case "$SLOT" in
+
+            pilot)
+                SEEDS="1924 1925 1926"
+                ;;
+
+            0)
+                SEEDS="1924 1925 1926 1973 2025"
+                ;;
+
+            1)
+                SEEDS="2024 2012 1958 1962 1997"
+                ;;
+
+            *)
+                echo "Invalid SLOT"
+                exit 1
+                ;;
+
+        esac
+
+        "$MPY" -u hardware_study_v2/periodic.py \
+            run \
+            --arch "$ARCH" \
+            --period "$PERIOD" \
+            --seeds $SEEDS
+
+        ;;
+
+    *)
+        echo "Invalid MODE"
+        exit 1
+        ;;
+
+esac

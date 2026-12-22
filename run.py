@@ -1,83 +1,123 @@
-"""Ponto unico de entrada: python run.py --config config.yaml [--ablations]."""
 import argparse
-import copy
 import csv
+import json
+
 from pathlib import Path
+
+import torch
 import yaml
+
 from mpc.train import train_one
 
 
-def set_path(d, dotted, value):
-    parts = dotted.split(".")
-    for part in parts[:-1]:
-        d = d[part]
-    d[parts[-1]] = value
+def write_summary(root):
+
+    rows = [
+        json.loads(f.read_text())
+        for f in sorted(root.glob('seed_*/metrics.json'))
+    ]
+
+    if rows:
+
+        with (root / 'summary.csv').open('w', newline='') as f:
+
+            w = csv.DictWriter(
+                f,
+                fieldnames=rows[0].keys()
+            )
+
+            w.writeheader()
+            w.writerows(rows)
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="config.yaml")
-    parser.add_argument("--problem", choices=["burgers", "black_scholes"])
-    parser.add_argument("--ablations", action="store_true")
-    parser.add_argument("--ablation", type=str, default=None)
-    parser.add_argument(
-        "--ablation-group",
-        choices=["width", "depth", "lr", "epochs", "scheduler", "batch"],
-        default=None,
-    )
-    args = parser.parse_args()
+
+    p = argparse.ArgumentParser()
+
+    p.add_argument('--config', default='config.yaml')
+    p.add_argument('--seed', type=int)
+    p.add_argument('--device', choices=['auto', 'cpu', 'cuda'])
+    p.add_argument('--epochs', type=int)
+    p.add_argument('--output')
+    p.add_argument('--degree', type=int, choices=[1, 2, 3, 4])
+    p.add_argument('--no-summary', action='store_true')
+    p.add_argument('--summary-only', action='store_true')
+
+    args = p.parse_args()
+
     with open(args.config) as f:
         cfg = yaml.safe_load(f)
-    if args.ablation and args.ablations:
-        parser.error("Use --ablation OU --ablations, nao ambos.")
 
-    by_name = {m["name"]: m for m in cfg["models"]}
+    if cfg['model']['name'] not in ('mlp', 'mapc_classical', 'qpinn_mapc'):
+        p.error('Modelo não implementado.')
 
-    if args.ablation:
-        selected = [
-            a for a in cfg.get("ablations", [])
-            if a["name"] == args.ablation
-        ]
-        if not selected:
-            parser.error(f"Ablacao desconhecida: {args.ablation}")
-        variants = []
+    if args.degree is not None:
+
+        if cfg['model']['name'] not in ('mapc_classical', 'qpinn_mapc'):
+            p.error('--degree exige um modelo MAPC.')
+
+        cfg['model']['degree'] = args.degree
+
+    tr = cfg['training']
+
+    if args.epochs is not None:
+        tr['epochs'] = args.epochs
+
+    if tr['epochs'] < 1:
+        p.error('epochs deve ser positivo.')
+
+    if args.output:
+        cfg['output'] = args.output
+
+    device = args.device or tr['device']
+
+    if device == 'auto':
+        device = 'cuda' if torch.cuda.is_available() else 'cpu'
+
+    if device not in ('cpu', 'cuda') or (
+        device == 'cuda' and not torch.cuda.is_available()
+    ):
+        p.error('Dispositivo indisponível. Use cpu ou cuda.')
+
+    tr['device'] = device
+
+    torch.set_default_dtype(torch.float64)
+
+    root = Path(cfg['output']) / cfg['model']['name']
+
+    if cfg['model']['name'] in ('mapc_classical', 'qpinn_mapc'):
+        root = root / f"degree_{cfg['model']['degree']}"
+
+    seeds = (
+        [args.seed]
+        if args.seed is not None
+        else cfg['seeds']
+    )
+
+    if not args.summary_only:
+
+        for seed in seeds:
+
+            folder = root / f'seed_{seed}'
+
+            if folder.exists():
+                p.error(f'{folder} já existe. Use outro --output.')
+
+            train_one(
+                cfg,
+                seed,
+                folder,
+                torch.device(device)
+            )
+
+            if not args.no_summary:
+                write_summary(root)
+
     else:
-        variants = [(copy.deepcopy(cfg), m) for m in cfg["models"]]
-        selected = cfg.get("ablations", []) if args.ablations else []
+        write_summary(root)
 
-    for ablation in selected:
-        altered = copy.deepcopy(cfg)
-        base = copy.deepcopy(by_name[ablation["model"]])
-        base["name"] = ablation["name"]
-
-        for path, value in ablation["changes"].items():
-            if path.startswith("model."):
-                set_path(base, path.removeprefix("model."), value)
-            else:
-                set_path(altered, path, value)
-
-        variants.append((altered, base))
-
-    problems = [args.problem] if args.problem else list(cfg["problems"])
-    for problem in problems:
-        folder = Path(cfg.get("output", "results"))/problem
-        folder.mkdir(parents=True, exist_ok=True)
-        rows = []
-        for variant_cfg, model in variants:
-            for seed in cfg.get("seeds", [0]):
-                print(f"[{problem}] {model['name']} / seed={seed}", flush=True)
-                row = train_one(variant_cfg, problem, model, int(seed),
-                                folder/model["name"]/f"seed_{seed}")
-                rows.append(row)
-                print(f"    RMSE={row['rmse']:.5f} | relative L2={row['relative_l2']:.4f}"
-                      f" | {row['time_s']} s", flush=True)
-                with (folder/"summary.csv").open("w", newline="") as f:
-                    writer = csv.DictWriter(f, fieldnames=list(dict.fromkeys(
-                        key for record in rows for key in record)))
-                    writer.writeheader()
-                    writer.writerows(rows)
-        print("Resultados:", folder/"summary.csv")
+    print(f'Resultados: {root}')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

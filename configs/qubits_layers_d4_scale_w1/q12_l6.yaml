@@ -1,0 +1,45 @@
+problem:
+  nu: 0.05
+  a: 0.9
+  b: 1.0
+data:
+  N_f: 1000
+  N_ic: 100
+  N_bc: 100
+  eval_grid: 250
+model:
+  name: qpinn_mapc
+  depth: 4
+  width: 32
+  degree: 4
+  n_qubits: 12
+  n_layers: 6
+  init_std: 0.2
+  observables:
+  - XXIIIIIIIIII
+  - IXXIIIIIIIII
+  - IIXXIIIIIIII
+  - XIIXIIIIIIII
+  trainable_obs_scale: true
+  lambda_inf: 0.0
+training:
+  device: auto
+  epochs: 15000
+  lr_init: 0.005
+  lr_min: 1.0e-05
+  log_every: 3000
+  lambda_pde: 1.0
+  lambda_ic: 1.0
+  lambda_bc: 1.0
+seeds:
+- 1924
+- 1925
+- 1926
+- 1973
+- 2025
+- 2024
+- 2012
+- 1958
+- 1962
+- 1997
+output: results/benchmark_qubits_layers_d4_scale_w1/q12_l6

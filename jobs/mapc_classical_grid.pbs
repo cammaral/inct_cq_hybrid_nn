@@ -1,0 +1,80 @@
+#!/bin/bash
+#PBS -N mapc_cl_grid
+#PBS -q workq
+#PBS -l select=1:ncpus=2:mem=8gb
+#PBS -l walltime=48:00:00
+#PBS -j oe
+
+set -euo pipefail
+
+cd "$PBS_O_WORKDIR"
+
+mkdir -p jobs/logs
+
+exec > "jobs/logs/mapc_cl_grid_${PBS_JOBID}.log" 2>&1
+
+PYTHON_BIN=${PYTHON_BIN:-$HOME/miniforge3/envs/mpc/bin/python}
+
+export OMP_NUM_THREADS=2
+export MKL_NUM_THREADS=2
+export OPENBLAS_NUM_THREADS=2
+export PYTHONUNBUFFERED=1
+
+seeds_text=$("$PYTHON_BIN" -c '
+import yaml
+print(*yaml.safe_load(
+    open("config_mapc_classical.yaml")
+)["seeds"])
+')
+
+read -ra seeds <<< "$seeds_text"
+
+for tag in l1_w2 l1_w8 l2_w2 l2_w4 l2_w8 l3_w2 l3_w4 l3_w8; do
+
+    config="configs/mapc_classical_grid/${tag}.yaml"
+
+    root="results/benchmark_mapc_classical_grid/${tag}/mapc_classical/degree_3"
+
+    for seed in "${seeds[@]}"; do
+
+        run_dir="$root/seed_$seed"
+
+        if [[ -s "$run_dir/metrics.json" &&
+              -s "$run_dir/history.csv" &&
+              -s "$run_dir/prediction.npz" &&
+              -s "$run_dir/checkpoint.pt" ]]; then
+
+            echo "SKIP $tag seed=$seed"
+            continue
+
+        fi
+
+        if [[ -d "$run_dir" ]]; then
+
+            mkdir -p "$root/_incomplete"
+
+            mv "$run_dir" \
+                "$(mktemp -d "$root/_incomplete/seed_${seed}.XXXXXX")/run"
+
+        fi
+
+        echo "START $tag seed=$seed $(date)"
+
+        "$PYTHON_BIN" run.py \
+            --config "$config" \
+            --degree 3 \
+            --seed "$seed" \
+            --device cpu \
+            --no-summary
+
+        echo "DONE $tag seed=$seed $(date)"
+
+    done
+
+    "$PYTHON_BIN" run.py \
+        --config "$config" \
+        --degree 3 \
+        --device cpu \
+        --summary-only
+
+done

@@ -1,0 +1,109 @@
+#!/bin/bash
+
+#PBS -N mapc_limited
+#PBS -q workq
+#PBS -l select=1:ncpus=2:mem=8gb
+#PBS -l walltime=48:00:00
+#PBS -j oe
+
+set -euo pipefail
+
+cd /home/camaral/inct_cq_hybrid_nn
+
+MPY="$HOME/miniforge3/envs/mpc/bin/python"
+IPY="$PWD/.venv-ibm/bin/python"
+
+export OMP_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1
+export NUMEXPR_NUM_THREADS=1
+export PYTHONUNBUFFERED=1
+
+LOG="$PWD/hardware_study_v2/logs"
+
+echo "Host: $(hostname)"
+echo "Mode: $MODE"
+echo "Job: $PBS_JOBID"
+
+# ============================================================
+# MACHINE 1 -- INFERENCE
+# ============================================================
+
+if [ "$MODE" = "inference" ]; then
+
+    for ARCH in q4_l1 q8_l6; do
+
+        echo "===== INFERENCE: $ARCH ====="
+
+        "$IPY" -u hardware_study_v2/inference.py \
+            smoke --arch "$ARCH"
+
+        "$IPY" -u hardware_study_v2/inference.py \
+            run --arch "$ARCH"
+
+    done
+
+    echo "PASS: All inference experiments completed."
+
+    exit 0
+
+fi
+
+# ============================================================
+# MACHINES 2 AND 3 -- PERIODIC TRAINING
+# ============================================================
+
+"$MPY" -u hardware_study_v2/periodic.py \
+    smoke --arch "$ARCH"
+
+if [ "${PHASE:-pilot}" = "pilot" ]; then
+
+    SEEDS="1924 1925 1926"
+
+else
+
+    SEEDS="1924 1925 1926 1973 2025 2024 2012 1958 1962 1997"
+
+fi
+
+run_group() {
+
+    GROUP="$1"
+
+    shift
+
+    for PERIOD in "$@"; do
+
+        echo "===== $ARCH | K=$PERIOD ====="
+
+        "$MPY" -u hardware_study_v2/periodic.py \
+            run \
+            --arch "$ARCH" \
+            --period "$PERIOD" \
+            --seeds $SEEDS
+
+    done
+
+}
+
+# Two independent workers, one CPU each.
+
+run_group A 0 50 250 \
+    > "$LOG/${ARCH}_${PBS_JOBID}_A.log" 2>&1 &
+
+PID_A=$!
+
+run_group B 10 100 500 \
+    > "$LOG/${ARCH}_${PBS_JOBID}_B.log" 2>&1 &
+
+PID_B=$!
+
+STATUS=0
+
+wait "$PID_A" || STATUS=1
+wait "$PID_B" || STATUS=1
+
+echo "Final status: $STATUS"
+
+exit "$STATUS"
+

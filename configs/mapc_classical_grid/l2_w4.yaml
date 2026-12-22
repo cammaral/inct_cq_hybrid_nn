@@ -1,0 +1,35 @@
+problem:
+  nu: 0.05
+  a: 0.9
+  b: 1.0
+data:
+  N_f: 1000
+  N_ic: 100
+  N_bc: 100
+  eval_grid: 250
+model:
+  name: mapc_classical
+  depth: 4
+  width: 32
+  degree: 3
+  init_std: 0.2
+  aux_depth: 2
+  aux_width: 4
+training:
+  device: auto
+  epochs: 15000
+  lr_init: 0.005
+  lr_min: 1.0e-05
+  log_every: 3000
+seeds:
+- 1924
+- 1925
+- 1926
+- 1973
+- 2025
+- 2024
+- 2012
+- 1958
+- 1962
+- 1997
+output: results/benchmark_mapc_classical_grid/l2_w4

@@ -1,0 +1,80 @@
+#!/bin/bash
+#PBS -N mlp_width
+#PBS -q workq
+#PBS -l select=1:ncpus=2:mem=8gb
+#PBS -l walltime=48:00:00
+#PBS -j oe
+
+set -euo pipefail
+
+cd "$PBS_O_WORKDIR"
+
+mkdir -p jobs/logs
+
+exec > "jobs/logs/mlp_width_${PBS_JOBID}.log" 2>&1
+
+PYTHON_BIN=${PYTHON_BIN:-$HOME/miniforge3/envs/mpc/bin/python}
+
+export OMP_NUM_THREADS=2
+export MKL_NUM_THREADS=2
+export OPENBLAS_NUM_THREADS=2
+export PYTHONUNBUFFERED=1
+
+seeds_text=$("$PYTHON_BIN" -c '
+import yaml
+print(*yaml.safe_load(
+    open("config.yaml")
+)["seeds"])
+')
+
+read -ra seeds <<< "$seeds_text"
+
+for w in 8 16 24 40 48 64; do
+
+    config="configs/mlp_width/w${w}.yaml"
+    root="results/benchmark_mlp_width/w${w}/mlp"
+
+    for seed in "${seeds[@]}"; do
+
+        run_dir="$root/seed_$seed"
+
+        # Skip completed runs
+        if [[ -s "$run_dir/metrics.json" &&
+              -s "$run_dir/history.csv" &&
+              -s "$run_dir/prediction.npz" &&
+              -s "$run_dir/checkpoint.pt" ]]; then
+
+            echo "SKIP w=$w seed=$seed"
+            continue
+
+        fi
+
+        # Preserve interrupted runs
+        if [[ -d "$run_dir" ]]; then
+
+            mkdir -p "$root/_incomplete"
+
+            mv "$run_dir" \
+                "$(mktemp -d "$root/_incomplete/seed_${seed}.XXXXXX")/run"
+
+        fi
+
+        echo "START w=$w seed=$seed $(date)"
+
+        "$PYTHON_BIN" run.py \
+            --config "$config" \
+            --seed "$seed" \
+            --device cpu \
+            --no-summary
+
+        echo "DONE w=$w seed=$seed $(date)"
+
+    done
+
+    # Generate summary for this width
+    "$PYTHON_BIN" run.py \
+        --config "$config" \
+        --device cpu \
+        --summary-only
+
+done

@@ -1,0 +1,29 @@
+#!/bin/bash
+#PBS -N final_w02
+#PBS -q workq
+#PBS -l select=1:ncpus=2:mem=8gb
+#PBS -l walltime=48:00:00
+#PBS -j oe
+
+set -e
+
+cd "$HOME/inct_cq_hybrid_nn"
+
+source "$HOME/miniforge3/etc/profile.d/conda.sh"
+conda activate mpc
+
+export OMP_NUM_THREADS=2
+export MKL_NUM_THREADS=2
+export OPENBLAS_NUM_THREADS=2
+export NUMEXPR_NUM_THREADS=2
+export PYTHONUNBUFFERED=1
+
+echo "Job: $PBS_JOBID"
+echo "Node: $(hostname)"
+echo "Family: $FAMILY"
+echo "Worker: $SLOT"
+echo "Start: $(date)"
+
+python -u regime_study/run_final_w02.py --family "$FAMILY" --slot "$SLOT"
+
+echo "End: $(date)"

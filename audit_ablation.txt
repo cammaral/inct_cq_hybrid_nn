@@ -1,0 +1,829 @@
+
+===== ARTICLE REFERENCES =====
+
+mlp: /home/camaral/inct_cq_hybrid_nn/results/benchmark/mlp
+problem:
+  nu: 0.05
+  a: 0.9
+  b: 1.0
+data:
+  N_f: 1000
+  N_ic: 100
+  N_bc: 100
+  eval_grid: 250
+model:
+  name: mlp
+  depth: 4
+  width: 32
+training:
+  device: cpu
+  epochs: 15000
+  lr_init: 0.005
+  lr_min: 1.0e-05
+  log_every: 3000
+seeds:
+- 1924
+output: results/benchmark
+
+
+mapc_classical: /home/camaral/inct_cq_hybrid_nn/results/benchmark_mapc_classical_grid/l2_w4/mapc_classical/degree_3
+problem:
+  nu: 0.05
+  a: 0.9
+  b: 1.0
+data:
+  N_f: 1000
+  N_ic: 100
+  N_bc: 100
+  eval_grid: 250
+model:
+  name: mapc_classical
+  depth: 4
+  width: 32
+  degree: 3
+  init_std: 0.2
+  aux_depth: 2
+  aux_width: 4
+training:
+  device: cpu
+  epochs: 15000
+  lr_init: 0.005
+  lr_min: 1.0e-05
+  log_every: 3000
+seeds:
+- 1924
+output: results/benchmark_mapc_classical_grid/l2_w4
+
+
+qpinn_mapc: /home/camaral/inct_cq_hybrid_nn/results/benchmark_qubits_layers/q8_l6/qpinn_mapc/degree_3
+problem:
+  nu: 0.05
+  a: 0.9
+  b: 1.0
+data:
+  N_f: 1000
+  N_ic: 100
+  N_bc: 100
+  eval_grid: 250
+model:
+  name: qpinn_mapc
+  depth: 4
+  width: 32
+  degree: 3
+  n_qubits: 8
+  n_layers: 6
+  init_std: 0.2
+  observables:
+  - XXIIIIII
+  - IXXIIIII
+  - IIXXIIII
+  - XIIXIIII
+  trainable_obs_scale: false
+  lambda_inf: 0.0
+training:
+  device: cpu
+  epochs: 15000
+  lr_init: 0.005
+  lr_min: 1.0e-05
+  log_every: 3000
+seeds:
+- 1924
+output: results/benchmark_qubits_layers/q8_l6
+
+
+Auditing benchmark...
+
+Auditing benchmark_mlp_width...
+
+Auditing benchmark_noinf...
+
+Auditing benchmark_scale_inf...
+
+Auditing benchmark_scale_noinf...
+
+Auditing benchmark_qubits_layers...
+
+Auditing benchmark_qubits_layers_d4_scale_w1...
+
+Auditing benchmark_mapc_classical_grid...
+
+Auditing benchmark_mapc_classical_d4_w1...
+
+===== INVENTORY =====
+Total runs: 560
+Configurations: 56
+Errors: 0
+family
+benchmark                              70
+benchmark_mapc_classical_d4_w1         90
+benchmark_mapc_classical_grid          80
+benchmark_mlp_width                    60
+benchmark_noinf                        30
+benchmark_qubits_layers                80
+benchmark_qubits_layers_d4_scale_w1    90
+benchmark_scale_inf                    30
+benchmark_scale_noinf                  30
+
+===== PROTOCOL VALIDATION =====
+                             family                 configuration  runs  seed_set_ok weights reference_weights  same_eval_grid  valid_rmse  complete  same_scheduler  finite_history  same_base_protocol
+                          benchmark       mapc_classical/degree_2    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                          benchmark       mapc_classical/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                          benchmark       mapc_classical/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                          benchmark                           mlp    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                          benchmark           qpinn_mapc/degree_2    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                          benchmark           qpinn_mapc/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                          benchmark           qpinn_mapc/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+     benchmark_mapc_classical_d4_w1 l1_w2/mapc_classical/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+     benchmark_mapc_classical_d4_w1 l1_w4/mapc_classical/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+     benchmark_mapc_classical_d4_w1 l1_w8/mapc_classical/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+     benchmark_mapc_classical_d4_w1 l2_w2/mapc_classical/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+     benchmark_mapc_classical_d4_w1 l2_w4/mapc_classical/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+     benchmark_mapc_classical_d4_w1 l2_w8/mapc_classical/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+     benchmark_mapc_classical_d4_w1 l3_w2/mapc_classical/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+     benchmark_mapc_classical_d4_w1 l3_w4/mapc_classical/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+     benchmark_mapc_classical_d4_w1 l3_w8/mapc_classical/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+      benchmark_mapc_classical_grid l1_w2/mapc_classical/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+      benchmark_mapc_classical_grid l1_w8/mapc_classical/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+      benchmark_mapc_classical_grid l2_w2/mapc_classical/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+      benchmark_mapc_classical_grid l2_w4/mapc_classical/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+      benchmark_mapc_classical_grid l2_w8/mapc_classical/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+      benchmark_mapc_classical_grid l3_w2/mapc_classical/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+      benchmark_mapc_classical_grid l3_w4/mapc_classical/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+      benchmark_mapc_classical_grid l3_w8/mapc_classical/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                benchmark_mlp_width                       w16/mlp    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                benchmark_mlp_width                       w24/mlp    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                benchmark_mlp_width                       w40/mlp    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                benchmark_mlp_width                       w48/mlp    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                benchmark_mlp_width                       w64/mlp    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                benchmark_mlp_width                        w8/mlp    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                    benchmark_noinf           qpinn_mapc/degree_2    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                    benchmark_noinf           qpinn_mapc/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                    benchmark_noinf           qpinn_mapc/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+            benchmark_qubits_layers    q12_l1/qpinn_mapc/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+            benchmark_qubits_layers   q12_l12/qpinn_mapc/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+            benchmark_qubits_layers    q12_l6/qpinn_mapc/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+            benchmark_qubits_layers     q4_l1/qpinn_mapc/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+            benchmark_qubits_layers     q4_l6/qpinn_mapc/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+            benchmark_qubits_layers     q8_l1/qpinn_mapc/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+            benchmark_qubits_layers    q8_l12/qpinn_mapc/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+            benchmark_qubits_layers     q8_l6/qpinn_mapc/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+benchmark_qubits_layers_d4_scale_w1    q12_l1/qpinn_mapc/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+benchmark_qubits_layers_d4_scale_w1   q12_l12/qpinn_mapc/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+benchmark_qubits_layers_d4_scale_w1    q12_l6/qpinn_mapc/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+benchmark_qubits_layers_d4_scale_w1     q4_l1/qpinn_mapc/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+benchmark_qubits_layers_d4_scale_w1    q4_l12/qpinn_mapc/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+benchmark_qubits_layers_d4_scale_w1     q4_l6/qpinn_mapc/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+benchmark_qubits_layers_d4_scale_w1     q8_l1/qpinn_mapc/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+benchmark_qubits_layers_d4_scale_w1    q8_l12/qpinn_mapc/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+benchmark_qubits_layers_d4_scale_w1     q8_l6/qpinn_mapc/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                benchmark_scale_inf           qpinn_mapc/degree_2    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                benchmark_scale_inf           qpinn_mapc/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+                benchmark_scale_inf           qpinn_mapc/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+              benchmark_scale_noinf           qpinn_mapc/degree_2    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+              benchmark_scale_noinf           qpinn_mapc/degree_3    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+              benchmark_scale_noinf           qpinn_mapc/degree_4    10         True   1,1,1             1,1,1            True        True      True            True            True                True
+
+===== EFFECTIVE LOSS WEIGHTS =====
+                                             runs     max_error
+family                              weights                    
+benchmark                           1,1,1      70  1.776357e-15
+benchmark_mapc_classical_d4_w1      1,1,1      90  3.330669e-16
+benchmark_mapc_classical_grid       1,1,1      80  3.330669e-16
+benchmark_mlp_width                 1,1,1      60  3.330669e-16
+benchmark_noinf                     1,1,1      30  3.330669e-16
+benchmark_qubits_layers             1,1,1      80  3.330669e-16
+benchmark_qubits_layers_d4_scale_w1 1,1,1      90  3.330669e-16
+benchmark_scale_inf                 1,1,1      30  1.776357e-15
+benchmark_scale_noinf               1,1,1      30  3.330669e-16
+
+===== ARCHITECTURAL DIFFERENCES =====
+
+benchmark/mapc_classical/degree_2
+Protocol: {}
+Architecture: {"aux_depth": [2, 1], "degree": [3, 2]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 6.000452205458502
+
+benchmark/mapc_classical/degree_3
+Protocol: {}
+Architecture: {"aux_depth": [2, 1]}
+Ablation: CLASSICAL_AUX_SIZE
+Comparable: True
+RMSE x1e5: 5.906202673079892
+
+benchmark/mapc_classical/degree_4
+Protocol: {}
+Architecture: {"aux_depth": [2, 1], "degree": [3, 4]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 7.813050016161277
+
+benchmark/mlp
+Protocol: {}
+Architecture: {}
+Ablation: DEFAULT_OR_EQUIVALENT
+Comparable: True
+RMSE x1e5: 10.199337775530951
+
+benchmark/qpinn_mapc/degree_2
+Protocol: {}
+Architecture: {"degree": [3, 2], "lambda_inf": [0.0, 0.001], "n_layers": [6, 12], "n_qubits": [8, 4]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 7.226902576350236
+
+benchmark/qpinn_mapc/degree_3
+Protocol: {}
+Architecture: {"lambda_inf": [0.0, 0.001], "n_layers": [6, 12], "n_qubits": [8, 4]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 5.8930523829891985
+
+benchmark/qpinn_mapc/degree_4
+Protocol: {}
+Architecture: {"degree": [3, 4], "lambda_inf": [0.0, 0.001], "n_layers": [6, 12], "n_qubits": [8, 4]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 6.308824631683367
+
+benchmark_mapc_classical_d4_w1/l1_w2/mapc_classical/degree_4
+Protocol: {}
+Architecture: {"aux_depth": [2, 1], "aux_width": [4, 2], "degree": [3, 4]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 5.408485540032098
+
+benchmark_mapc_classical_d4_w1/l1_w4/mapc_classical/degree_4
+Protocol: {}
+Architecture: {"aux_depth": [2, 1], "degree": [3, 4]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 7.813050016161277
+
+benchmark_mapc_classical_d4_w1/l1_w8/mapc_classical/degree_4
+Protocol: {}
+Architecture: {"aux_depth": [2, 1], "aux_width": [4, 8], "degree": [3, 4]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 6.1616290542756715
+
+benchmark_mapc_classical_d4_w1/l2_w2/mapc_classical/degree_4
+Protocol: {}
+Architecture: {"aux_width": [4, 2], "degree": [3, 4]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 6.645282057594933
+
+benchmark_mapc_classical_d4_w1/l2_w4/mapc_classical/degree_4
+Protocol: {}
+Architecture: {"degree": [3, 4]}
+Ablation: POLYNOMIAL_DEGREE
+Comparable: True
+RMSE x1e5: 4.278013521857846
+
+benchmark_mapc_classical_d4_w1/l2_w8/mapc_classical/degree_4
+Protocol: {}
+Architecture: {"aux_width": [4, 8], "degree": [3, 4]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 6.507517114176796
+
+benchmark_mapc_classical_d4_w1/l3_w2/mapc_classical/degree_4
+Protocol: {}
+Architecture: {"aux_depth": [2, 3], "aux_width": [4, 2], "degree": [3, 4]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 4.56832775747599
+
+benchmark_mapc_classical_d4_w1/l3_w4/mapc_classical/degree_4
+Protocol: {}
+Architecture: {"aux_depth": [2, 3], "degree": [3, 4]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 5.5159853370299645
+
+benchmark_mapc_classical_d4_w1/l3_w8/mapc_classical/degree_4
+Protocol: {}
+Architecture: {"aux_depth": [2, 3], "aux_width": [4, 8], "degree": [3, 4]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 6.30189291897606
+
+benchmark_mapc_classical_grid/l1_w2/mapc_classical/degree_3
+Protocol: {}
+Architecture: {"aux_depth": [2, 1], "aux_width": [4, 2]}
+Ablation: CLASSICAL_AUX_SIZE
+Comparable: True
+RMSE x1e5: 5.459060573126251
+
+benchmark_mapc_classical_grid/l1_w8/mapc_classical/degree_3
+Protocol: {}
+Architecture: {"aux_depth": [2, 1], "aux_width": [4, 8]}
+Ablation: CLASSICAL_AUX_SIZE
+Comparable: True
+RMSE x1e5: 5.614885786461338
+
+benchmark_mapc_classical_grid/l2_w2/mapc_classical/degree_3
+Protocol: {}
+Architecture: {"aux_width": [4, 2]}
+Ablation: CLASSICAL_AUX_SIZE
+Comparable: True
+RMSE x1e5: 6.578915188453744
+
+benchmark_mapc_classical_grid/l2_w4/mapc_classical/degree_3
+Protocol: {}
+Architecture: {}
+Ablation: DEFAULT_OR_EQUIVALENT
+Comparable: True
+RMSE x1e5: 5.47021259940779
+
+benchmark_mapc_classical_grid/l2_w8/mapc_classical/degree_3
+Protocol: {}
+Architecture: {"aux_width": [4, 8]}
+Ablation: CLASSICAL_AUX_SIZE
+Comparable: True
+RMSE x1e5: 5.7907085635411395
+
+benchmark_mapc_classical_grid/l3_w2/mapc_classical/degree_3
+Protocol: {}
+Architecture: {"aux_depth": [2, 3], "aux_width": [4, 2]}
+Ablation: CLASSICAL_AUX_SIZE
+Comparable: True
+RMSE x1e5: 5.810624415584572
+
+benchmark_mapc_classical_grid/l3_w4/mapc_classical/degree_3
+Protocol: {}
+Architecture: {"aux_depth": [2, 3]}
+Ablation: CLASSICAL_AUX_SIZE
+Comparable: True
+RMSE x1e5: 6.441239108413498
+
+benchmark_mapc_classical_grid/l3_w8/mapc_classical/degree_3
+Protocol: {}
+Architecture: {"aux_depth": [2, 3], "aux_width": [4, 8]}
+Ablation: CLASSICAL_AUX_SIZE
+Comparable: True
+RMSE x1e5: 5.7218722723535995
+
+benchmark_mlp_width/w16/mlp
+Protocol: {}
+Architecture: {"width": [32, 16]}
+Ablation: MLP_SIZE
+Comparable: True
+RMSE x1e5: 18.16515148345657
+
+benchmark_mlp_width/w24/mlp
+Protocol: {}
+Architecture: {"width": [32, 24]}
+Ablation: MLP_SIZE
+Comparable: True
+RMSE x1e5: 15.631943831864259
+
+benchmark_mlp_width/w40/mlp
+Protocol: {}
+Architecture: {"width": [32, 40]}
+Ablation: MLP_SIZE
+Comparable: True
+RMSE x1e5: 11.816458054949312
+
+benchmark_mlp_width/w48/mlp
+Protocol: {}
+Architecture: {"width": [32, 48]}
+Ablation: MLP_SIZE
+Comparable: True
+RMSE x1e5: 9.084504322014519
+
+benchmark_mlp_width/w64/mlp
+Protocol: {}
+Architecture: {"width": [32, 64]}
+Ablation: MLP_SIZE
+Comparable: True
+RMSE x1e5: 10.211083757437489
+
+benchmark_mlp_width/w8/mlp
+Protocol: {}
+Architecture: {"width": [32, 8]}
+Ablation: MLP_SIZE
+Comparable: True
+RMSE x1e5: 30.692577383088672
+
+benchmark_noinf/qpinn_mapc/degree_2
+Protocol: {}
+Architecture: {"degree": [3, 2], "n_layers": [6, 12], "n_qubits": [8, 4]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 6.686379015694645
+
+benchmark_noinf/qpinn_mapc/degree_3
+Protocol: {}
+Architecture: {"n_layers": [6, 12], "n_qubits": [8, 4]}
+Ablation: QUANTUM_SIZE
+Comparable: True
+RMSE x1e5: 6.023383473931729
+
+benchmark_noinf/qpinn_mapc/degree_4
+Protocol: {}
+Architecture: {"degree": [3, 4], "n_layers": [6, 12], "n_qubits": [8, 4]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 6.351889757121474
+
+benchmark_qubits_layers/q12_l1/qpinn_mapc/degree_3
+Protocol: {}
+Architecture: {"n_layers": [6, 1], "n_qubits": [8, 12]}
+Ablation: QUANTUM_SIZE
+Comparable: True
+RMSE x1e5: 5.216647232158259
+
+benchmark_qubits_layers/q12_l12/qpinn_mapc/degree_3
+Protocol: {}
+Architecture: {"n_layers": [6, 12], "n_qubits": [8, 12]}
+Ablation: QUANTUM_SIZE
+Comparable: True
+RMSE x1e5: 6.224328959036268
+
+benchmark_qubits_layers/q12_l6/qpinn_mapc/degree_3
+Protocol: {}
+Architecture: {"n_qubits": [8, 12]}
+Ablation: QUANTUM_SIZE
+Comparable: True
+RMSE x1e5: 4.97353010735405
+
+benchmark_qubits_layers/q4_l1/qpinn_mapc/degree_3
+Protocol: {}
+Architecture: {"n_layers": [6, 1], "n_qubits": [8, 4]}
+Ablation: QUANTUM_SIZE
+Comparable: True
+RMSE x1e5: 5.583579909202032
+
+benchmark_qubits_layers/q4_l6/qpinn_mapc/degree_3
+Protocol: {}
+Architecture: {"n_qubits": [8, 4]}
+Ablation: QUANTUM_SIZE
+Comparable: True
+RMSE x1e5: 5.9515361483485
+
+benchmark_qubits_layers/q8_l1/qpinn_mapc/degree_3
+Protocol: {}
+Architecture: {"n_layers": [6, 1]}
+Ablation: QUANTUM_SIZE
+Comparable: True
+RMSE x1e5: 4.9264817512586365
+
+benchmark_qubits_layers/q8_l12/qpinn_mapc/degree_3
+Protocol: {}
+Architecture: {"n_layers": [6, 12]}
+Ablation: QUANTUM_SIZE
+Comparable: True
+RMSE x1e5: 6.37851320172666
+
+benchmark_qubits_layers/q8_l6/qpinn_mapc/degree_3
+Protocol: {}
+Architecture: {}
+Ablation: DEFAULT_OR_EQUIVALENT
+Comparable: True
+RMSE x1e5: 4.714778505671538
+
+benchmark_qubits_layers_d4_scale_w1/q12_l1/qpinn_mapc/degree_4
+Protocol: {}
+Architecture: {"degree": [3, 4], "n_layers": [6, 1], "n_qubits": [8, 12], "trainable_obs_scale": [false, true]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 4.582125219034382
+
+benchmark_qubits_layers_d4_scale_w1/q12_l12/qpinn_mapc/degree_4
+Protocol: {}
+Architecture: {"degree": [3, 4], "n_layers": [6, 12], "n_qubits": [8, 12], "trainable_obs_scale": [false, true]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 6.397279808084645
+
+benchmark_qubits_layers_d4_scale_w1/q12_l6/qpinn_mapc/degree_4
+Protocol: {}
+Architecture: {"degree": [3, 4], "n_qubits": [8, 12], "trainable_obs_scale": [false, true]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 5.231158095726349
+
+benchmark_qubits_layers_d4_scale_w1/q4_l1/qpinn_mapc/degree_4
+Protocol: {}
+Architecture: {"degree": [3, 4], "n_layers": [6, 1], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 5.427440530463988
+
+benchmark_qubits_layers_d4_scale_w1/q4_l12/qpinn_mapc/degree_4
+Protocol: {}
+Architecture: {"degree": [3, 4], "n_layers": [6, 12], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 5.5432123216941624
+
+benchmark_qubits_layers_d4_scale_w1/q4_l6/qpinn_mapc/degree_4
+Protocol: {}
+Architecture: {"degree": [3, 4], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 4.948313291519576
+
+benchmark_qubits_layers_d4_scale_w1/q8_l1/qpinn_mapc/degree_4
+Protocol: {}
+Architecture: {"degree": [3, 4], "n_layers": [6, 1], "trainable_obs_scale": [false, true]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 4.428702927503418
+
+benchmark_qubits_layers_d4_scale_w1/q8_l12/qpinn_mapc/degree_4
+Protocol: {}
+Architecture: {"degree": [3, 4], "n_layers": [6, 12], "trainable_obs_scale": [false, true]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 6.6790974880994565
+
+benchmark_qubits_layers_d4_scale_w1/q8_l6/qpinn_mapc/degree_4
+Protocol: {}
+Architecture: {"degree": [3, 4], "trainable_obs_scale": [false, true]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 4.8060930437841165
+
+benchmark_scale_inf/qpinn_mapc/degree_2
+Protocol: {}
+Architecture: {"degree": [3, 2], "lambda_inf": [0.0, 0.001], "n_layers": [6, 12], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 7.324605813938874
+
+benchmark_scale_inf/qpinn_mapc/degree_3
+Protocol: {}
+Architecture: {"lambda_inf": [0.0, 0.001], "n_layers": [6, 12], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 6.762822760472671
+
+benchmark_scale_inf/qpinn_mapc/degree_4
+Protocol: {}
+Architecture: {"degree": [3, 4], "lambda_inf": [0.0, 0.001], "n_layers": [6, 12], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 6.4448437946258395
+
+benchmark_scale_noinf/qpinn_mapc/degree_2
+Protocol: {}
+Architecture: {"degree": [3, 2], "n_layers": [6, 12], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 6.996411387337248
+
+benchmark_scale_noinf/qpinn_mapc/degree_3
+Protocol: {}
+Architecture: {"n_layers": [6, 12], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 6.070319398994936
+
+benchmark_scale_noinf/qpinn_mapc/degree_4
+Protocol: {}
+Architecture: {"degree": [3, 4], "n_layers": [6, 12], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+Ablation: MULTIPLE_OR_OTHER_CHANGES
+Comparable: True
+RMSE x1e5: 5.5432123216941624
+
+===== IDENTICAL TRAINING HISTORIES =====
+benchmark/mapc_classical/degree_4/seed_1924 | benchmark_mapc_classical_d4_w1/l1_w4/mapc_classical/degree_4/seed_1924
+benchmark/mapc_classical/degree_4/seed_1925 | benchmark_mapc_classical_d4_w1/l1_w4/mapc_classical/degree_4/seed_1925
+benchmark/mapc_classical/degree_4/seed_1926 | benchmark_mapc_classical_d4_w1/l1_w4/mapc_classical/degree_4/seed_1926
+benchmark/mapc_classical/degree_4/seed_1958 | benchmark_mapc_classical_d4_w1/l1_w4/mapc_classical/degree_4/seed_1958
+benchmark/mapc_classical/degree_4/seed_1962 | benchmark_mapc_classical_d4_w1/l1_w4/mapc_classical/degree_4/seed_1962
+benchmark/mapc_classical/degree_4/seed_1973 | benchmark_mapc_classical_d4_w1/l1_w4/mapc_classical/degree_4/seed_1973
+benchmark/mapc_classical/degree_4/seed_1997 | benchmark_mapc_classical_d4_w1/l1_w4/mapc_classical/degree_4/seed_1997
+benchmark/mapc_classical/degree_4/seed_2012 | benchmark_mapc_classical_d4_w1/l1_w4/mapc_classical/degree_4/seed_2012
+benchmark/mapc_classical/degree_4/seed_2024 | benchmark_mapc_classical_d4_w1/l1_w4/mapc_classical/degree_4/seed_2024
+benchmark/mapc_classical/degree_4/seed_2025 | benchmark_mapc_classical_d4_w1/l1_w4/mapc_classical/degree_4/seed_2025
+benchmark_scale_noinf/qpinn_mapc/degree_4/seed_1924 | benchmark_qubits_layers_d4_scale_w1/q4_l12/qpinn_mapc/degree_4/seed_1924
+benchmark_scale_noinf/qpinn_mapc/degree_4/seed_1925 | benchmark_qubits_layers_d4_scale_w1/q4_l12/qpinn_mapc/degree_4/seed_1925
+benchmark_scale_noinf/qpinn_mapc/degree_4/seed_1926 | benchmark_qubits_layers_d4_scale_w1/q4_l12/qpinn_mapc/degree_4/seed_1926
+benchmark_scale_noinf/qpinn_mapc/degree_4/seed_1958 | benchmark_qubits_layers_d4_scale_w1/q4_l12/qpinn_mapc/degree_4/seed_1958
+benchmark_scale_noinf/qpinn_mapc/degree_4/seed_1962 | benchmark_qubits_layers_d4_scale_w1/q4_l12/qpinn_mapc/degree_4/seed_1962
+benchmark_scale_noinf/qpinn_mapc/degree_4/seed_1973 | benchmark_qubits_layers_d4_scale_w1/q4_l12/qpinn_mapc/degree_4/seed_1973
+benchmark_scale_noinf/qpinn_mapc/degree_4/seed_1997 | benchmark_qubits_layers_d4_scale_w1/q4_l12/qpinn_mapc/degree_4/seed_1997
+benchmark_scale_noinf/qpinn_mapc/degree_4/seed_2012 | benchmark_qubits_layers_d4_scale_w1/q4_l12/qpinn_mapc/degree_4/seed_2012
+benchmark_scale_noinf/qpinn_mapc/degree_4/seed_2024 | benchmark_qubits_layers_d4_scale_w1/q4_l12/qpinn_mapc/degree_4/seed_2024
+benchmark_scale_noinf/qpinn_mapc/degree_4/seed_2025 | benchmark_qubits_layers_d4_scale_w1/q4_l12/qpinn_mapc/degree_4/seed_2025
+Duplicate groups: 20
+
+===== DIRECT ABLATIONS =====
+                        family                 configuration         ablation_type  params weights  RMSE_x1e5                          architecture_diff
+                     benchmark       mapc_classical/degree_3    CLASSICAL_AUX_SIZE  3396.0   1,1,1   5.906203                      {"aux_depth": [2, 1]}
+                     benchmark                           mlp DEFAULT_OR_EQUIVALENT  3297.0   1,1,1  10.199338                                         {}
+benchmark_mapc_classical_d4_w1 l2_w4/mapc_classical/degree_4     POLYNOMIAL_DEGREE  3421.0   1,1,1   4.278014                         {"degree": [3, 4]}
+ benchmark_mapc_classical_grid l1_w2/mapc_classical/degree_3    CLASSICAL_AUX_SIZE  3356.0   1,1,1   5.459061 {"aux_depth": [2, 1], "aux_width": [4, 2]}
+ benchmark_mapc_classical_grid l1_w8/mapc_classical/degree_3    CLASSICAL_AUX_SIZE  3476.0   1,1,1   5.614886 {"aux_depth": [2, 1], "aux_width": [4, 8]}
+ benchmark_mapc_classical_grid l2_w2/mapc_classical/degree_3    CLASSICAL_AUX_SIZE  3362.0   1,1,1   6.578915                      {"aux_width": [4, 2]}
+ benchmark_mapc_classical_grid l2_w4/mapc_classical/degree_3 DEFAULT_OR_EQUIVALENT  3416.0   1,1,1   5.470213                                         {}
+ benchmark_mapc_classical_grid l2_w8/mapc_classical/degree_3    CLASSICAL_AUX_SIZE  3548.0   1,1,1   5.790709                      {"aux_width": [4, 8]}
+ benchmark_mapc_classical_grid l3_w2/mapc_classical/degree_3    CLASSICAL_AUX_SIZE  3368.0   1,1,1   5.810624 {"aux_depth": [2, 3], "aux_width": [4, 2]}
+ benchmark_mapc_classical_grid l3_w4/mapc_classical/degree_3    CLASSICAL_AUX_SIZE  3436.0   1,1,1   6.441239                      {"aux_depth": [2, 3]}
+ benchmark_mapc_classical_grid l3_w8/mapc_classical/degree_3    CLASSICAL_AUX_SIZE  3620.0   1,1,1   5.721872 {"aux_depth": [2, 3], "aux_width": [4, 8]}
+           benchmark_mlp_width                       w16/mlp              MLP_SIZE   881.0   1,1,1  18.165151                        {"width": [32, 16]}
+           benchmark_mlp_width                       w24/mlp              MLP_SIZE  1897.0   1,1,1  15.631944                        {"width": [32, 24]}
+           benchmark_mlp_width                       w40/mlp              MLP_SIZE  5081.0   1,1,1  11.816458                        {"width": [32, 40]}
+           benchmark_mlp_width                       w48/mlp              MLP_SIZE  7249.0   1,1,1   9.084504                        {"width": [32, 48]}
+           benchmark_mlp_width                       w64/mlp              MLP_SIZE 12737.0   1,1,1  10.211084                        {"width": [32, 64]}
+           benchmark_mlp_width                        w8/mlp              MLP_SIZE   249.0   1,1,1  30.692577                         {"width": [32, 8]}
+               benchmark_noinf           qpinn_mapc/degree_3          QUANTUM_SIZE  3393.0   1,1,1   6.023383  {"n_layers": [6, 12], "n_qubits": [8, 4]}
+       benchmark_qubits_layers    q12_l1/qpinn_mapc/degree_3          QUANTUM_SIZE  3321.0   1,1,1   5.216647  {"n_layers": [6, 1], "n_qubits": [8, 12]}
+       benchmark_qubits_layers   q12_l12/qpinn_mapc/degree_3          QUANTUM_SIZE  3585.0   1,1,1   6.224329 {"n_layers": [6, 12], "n_qubits": [8, 12]}
+       benchmark_qubits_layers    q12_l6/qpinn_mapc/degree_3          QUANTUM_SIZE  3441.0   1,1,1   4.973530                      {"n_qubits": [8, 12]}
+       benchmark_qubits_layers     q4_l1/qpinn_mapc/degree_3          QUANTUM_SIZE  3305.0   1,1,1   5.583580   {"n_layers": [6, 1], "n_qubits": [8, 4]}
+       benchmark_qubits_layers     q4_l6/qpinn_mapc/degree_3          QUANTUM_SIZE  3345.0   1,1,1   5.951536                       {"n_qubits": [8, 4]}
+       benchmark_qubits_layers     q8_l1/qpinn_mapc/degree_3          QUANTUM_SIZE  3313.0   1,1,1   4.926482                       {"n_layers": [6, 1]}
+       benchmark_qubits_layers    q8_l12/qpinn_mapc/degree_3          QUANTUM_SIZE  3489.0   1,1,1   6.378513                      {"n_layers": [6, 12]}
+       benchmark_qubits_layers     q8_l6/qpinn_mapc/degree_3 DEFAULT_OR_EQUIVALENT  3393.0   1,1,1   4.714779                                         {}
+
+===== MULTIPLE CHANGES OR INCOMPATIBLE =====
+                             family                 configuration             ablation_type  same_base_protocol protocol_diff                                                                                                             architecture_diff
+                          benchmark       mapc_classical/degree_2 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                                                       {"aux_depth": [2, 1], "degree": [3, 2]}
+                          benchmark       mapc_classical/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                                                       {"aux_depth": [2, 1], "degree": [3, 4]}
+                          benchmark           qpinn_mapc/degree_2 MULTIPLE_OR_OTHER_CHANGES                True            {}                                       {"degree": [3, 2], "lambda_inf": [0.0, 0.001], "n_layers": [6, 12], "n_qubits": [8, 4]}
+                          benchmark           qpinn_mapc/degree_3 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                         {"lambda_inf": [0.0, 0.001], "n_layers": [6, 12], "n_qubits": [8, 4]}
+                          benchmark           qpinn_mapc/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                       {"degree": [3, 4], "lambda_inf": [0.0, 0.001], "n_layers": [6, 12], "n_qubits": [8, 4]}
+     benchmark_mapc_classical_d4_w1 l1_w2/mapc_classical/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                                  {"aux_depth": [2, 1], "aux_width": [4, 2], "degree": [3, 4]}
+     benchmark_mapc_classical_d4_w1 l1_w4/mapc_classical/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                                                       {"aux_depth": [2, 1], "degree": [3, 4]}
+     benchmark_mapc_classical_d4_w1 l1_w8/mapc_classical/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                                  {"aux_depth": [2, 1], "aux_width": [4, 8], "degree": [3, 4]}
+     benchmark_mapc_classical_d4_w1 l2_w2/mapc_classical/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                                                       {"aux_width": [4, 2], "degree": [3, 4]}
+     benchmark_mapc_classical_d4_w1 l2_w8/mapc_classical/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                                                       {"aux_width": [4, 8], "degree": [3, 4]}
+     benchmark_mapc_classical_d4_w1 l3_w2/mapc_classical/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                                  {"aux_depth": [2, 3], "aux_width": [4, 2], "degree": [3, 4]}
+     benchmark_mapc_classical_d4_w1 l3_w4/mapc_classical/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                                                       {"aux_depth": [2, 3], "degree": [3, 4]}
+     benchmark_mapc_classical_d4_w1 l3_w8/mapc_classical/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                                  {"aux_depth": [2, 3], "aux_width": [4, 8], "degree": [3, 4]}
+                    benchmark_noinf           qpinn_mapc/degree_2 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                                   {"degree": [3, 2], "n_layers": [6, 12], "n_qubits": [8, 4]}
+                    benchmark_noinf           qpinn_mapc/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                                   {"degree": [3, 4], "n_layers": [6, 12], "n_qubits": [8, 4]}
+benchmark_qubits_layers_d4_scale_w1    q12_l1/qpinn_mapc/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                             {"degree": [3, 4], "n_layers": [6, 1], "n_qubits": [8, 12], "trainable_obs_scale": [false, true]}
+benchmark_qubits_layers_d4_scale_w1   q12_l12/qpinn_mapc/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                            {"degree": [3, 4], "n_layers": [6, 12], "n_qubits": [8, 12], "trainable_obs_scale": [false, true]}
+benchmark_qubits_layers_d4_scale_w1    q12_l6/qpinn_mapc/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                 {"degree": [3, 4], "n_qubits": [8, 12], "trainable_obs_scale": [false, true]}
+benchmark_qubits_layers_d4_scale_w1     q4_l1/qpinn_mapc/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                              {"degree": [3, 4], "n_layers": [6, 1], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+benchmark_qubits_layers_d4_scale_w1    q4_l12/qpinn_mapc/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                             {"degree": [3, 4], "n_layers": [6, 12], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+benchmark_qubits_layers_d4_scale_w1     q4_l6/qpinn_mapc/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                  {"degree": [3, 4], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+benchmark_qubits_layers_d4_scale_w1     q8_l1/qpinn_mapc/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                  {"degree": [3, 4], "n_layers": [6, 1], "trainable_obs_scale": [false, true]}
+benchmark_qubits_layers_d4_scale_w1    q8_l12/qpinn_mapc/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                 {"degree": [3, 4], "n_layers": [6, 12], "trainable_obs_scale": [false, true]}
+benchmark_qubits_layers_d4_scale_w1     q8_l6/qpinn_mapc/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                                                                      {"degree": [3, 4], "trainable_obs_scale": [false, true]}
+                benchmark_scale_inf           qpinn_mapc/degree_2 MULTIPLE_OR_OTHER_CHANGES                True            {} {"degree": [3, 2], "lambda_inf": [0.0, 0.001], "n_layers": [6, 12], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+                benchmark_scale_inf           qpinn_mapc/degree_3 MULTIPLE_OR_OTHER_CHANGES                True            {}                   {"lambda_inf": [0.0, 0.001], "n_layers": [6, 12], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+                benchmark_scale_inf           qpinn_mapc/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {} {"degree": [3, 4], "lambda_inf": [0.0, 0.001], "n_layers": [6, 12], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+              benchmark_scale_noinf           qpinn_mapc/degree_2 MULTIPLE_OR_OTHER_CHANGES                True            {}                             {"degree": [3, 2], "n_layers": [6, 12], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+              benchmark_scale_noinf           qpinn_mapc/degree_3 MULTIPLE_OR_OTHER_CHANGES                True            {}                                               {"n_layers": [6, 12], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+              benchmark_scale_noinf           qpinn_mapc/degree_4 MULTIPLE_OR_OTHER_CHANGES                True            {}                             {"degree": [3, 4], "n_layers": [6, 12], "n_qubits": [8, 4], "trainable_obs_scale": [false, true]}
+
+===== LOCAL POLYNOMIAL DEGREE STUDY =====
+        seeds  compatible weights  rmse_median
+degree                                        
+2.0        10        True   1,1,1     0.000067
+3.0        10        True   1,1,1     0.000060
+4.0        10        True   1,1,1     0.000064
+
+===== ERRORS =====
+
+AUDIT COMPLETED
+===== SOURCE CODE VERIFICATION =====
+mpc/models.py:41:        aux_depth=1,
+mpc/models.py:42:        aux_width=4
+mpc/models.py:49:        if aux_depth < 1 or aux_width < 1:
+mpc/models.py:66:        for _ in range(aux_depth):
+mpc/models.py:69:                nn.Linear(in_dim, aux_width),
+mpc/models.py:73:            in_dim = aux_width
+mpc/problems.py:5:def set_seed(seed):
+mpc/problems.py:7:    torch.manual_seed(seed)
+mpc/problems.py:9:        torch.cuda.manual_seed_all(seed)
+mpc/problems.py:26:    x_f = torch.rand(d['N_f'], 1, device=device, requires_grad=True)
+mpc/problems.py:27:    t_f = torch.rand(d['N_f'], 1, device=device, requires_grad=True)
+mpc/problems.py:29:    x_ic = torch.rand(d['N_ic'], 1, device=device)
+mpc/problems.py:33:    t_bc = torch.rand(d['N_bc'], 1, device=device)
+mpc/train.py:9:from .problems import set_seed, sample_domain
+mpc/train.py:28:    set_seed(seed)
+mpc/train.py:48:            aux_depth=m.get('aux_depth', 1),
+mpc/train.py:49:            aux_width=m.get('aux_width', 4)
+mpc/train.py:60:    set_seed(seed)
+mpc/train.py:63:    optimizer = torch.optim.Adam(
+mpc/train.py:68:    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+mpc/train.py:100:            loss_inf = z.square().mean()
+mpc/train.py:125:        loss = loss_pde + loss_ic + loss_bc
+mpc/train.py:128:            loss = loss + m['lambda_inf'] * loss_inf
+mpc/train.py:135:            loss_tot=loss.item(),
+mpc/train.py:168:                loss_phys=(loss_pde + loss_ic + loss_bc).item(),
+mpc/train.py:169:                loss_inf=loss_inf.item(),
+mpc/train.py:222:        final_loss_tot=history[-1]['loss_tot'],
+===== GIT HISTORY =====
+ee3f8dd oi
+072c054 oi
+41597a1 oi
+53f2a2e Adiciona experimentos e notebooks do servidor
+c496bb1 oi
+5300197 Atualiza experimentos MPC
+0db3ef1 oi
+84957eb Add gitignore
+f740fd7 oi
+===== DEGREE 4 IMPLEMENTATION =====
+from pathlib import Path
+
+p = Path('qubits_layers_d4_scale_w1/mpc/train.py')
+
+source = p.read_text()
+
+old = '        loss = loss_pde + loss_ic + loss_bc'
+
+new = """        loss = (
+            1.0 * loss_pde
+            + 1.0 * loss_ic
+            + 1.0 * loss_bc
+        )"""
+
+if new in source:
+
+    print('Unit weights already configured.')
+
+else:
+
+    assert source.count(old) == 1, (
+        'Original loss expression not found.'
+    )
+
+    source = source.replace(old, new, 1)
+
+    compile(source, str(p), 'exec')
+
+    p.write_text(source)
+
+    print('Physics loss: 1-1-1')
+
+===== SOURCE CODE VERIFICATION =====
+mpc/models.py:41:        aux_depth=1,
+mpc/models.py:42:        aux_width=4
+mpc/models.py:49:        if aux_depth < 1 or aux_width < 1:
+mpc/models.py:66:        for _ in range(aux_depth):
+mpc/models.py:69:                nn.Linear(in_dim, aux_width),
+mpc/models.py:73:            in_dim = aux_width
+mpc/problems.py:5:def set_seed(seed):
+mpc/problems.py:7:    torch.manual_seed(seed)
+mpc/problems.py:9:        torch.cuda.manual_seed_all(seed)
+mpc/problems.py:26:    x_f = torch.rand(d['N_f'], 1, device=device, requires_grad=True)
+mpc/problems.py:27:    t_f = torch.rand(d['N_f'], 1, device=device, requires_grad=True)
+mpc/problems.py:29:    x_ic = torch.rand(d['N_ic'], 1, device=device)
+mpc/problems.py:33:    t_bc = torch.rand(d['N_bc'], 1, device=device)
+mpc/train.py:9:from .problems import set_seed, sample_domain
+mpc/train.py:28:    set_seed(seed)
+mpc/train.py:48:            aux_depth=m.get('aux_depth', 1),
+mpc/train.py:49:            aux_width=m.get('aux_width', 4)
+mpc/train.py:60:    set_seed(seed)
+mpc/train.py:63:    optimizer = torch.optim.Adam(
+mpc/train.py:68:    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+mpc/train.py:100:            loss_inf = z.square().mean()
+mpc/train.py:125:        loss = loss_pde + loss_ic + loss_bc
+mpc/train.py:128:            loss = loss + m['lambda_inf'] * loss_inf
+mpc/train.py:135:            loss_tot=loss.item(),
+mpc/train.py:168:                loss_phys=(loss_pde + loss_ic + loss_bc).item(),
+mpc/train.py:169:                loss_inf=loss_inf.item(),
+mpc/train.py:222:        final_loss_tot=history[-1]['loss_tot'],
+===== GIT HISTORY =====
+ee3f8dd oi
+072c054 oi
+41597a1 oi
+53f2a2e Adiciona experimentos e notebooks do servidor
+c496bb1 oi
+5300197 Atualiza experimentos MPC
+0db3ef1 oi
+84957eb Add gitignore
+f740fd7 oi
+===== DEGREE 4 IMPLEMENTATION =====
+from pathlib import Path
+
+p = Path('qubits_layers_d4_scale_w1/mpc/train.py')
+
+source = p.read_text()
+
+old = '        loss = loss_pde + loss_ic + loss_bc'
+
+new = """        loss = (
+            1.0 * loss_pde
+            + 1.0 * loss_ic
+            + 1.0 * loss_bc
+        )"""
+
+if new in source:
+
+    print('Unit weights already configured.')
+
+else:
+
+    assert source.count(old) == 1, (
+        'Original loss expression not found.'
+    )
+
+    source = source.replace(old, new, 1)
+
+    compile(source, str(p), 'exec')
+
+    p.write_text(source)
+
+    print('Physics loss: 1-1-1')
+
